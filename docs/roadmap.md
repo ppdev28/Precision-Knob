@@ -50,6 +50,7 @@ Objetivos: **(1)** volumen de 1% en 1% sobre los pasos nativos y **(2)** perfile
 - ✅ Popup propio (3 estilos, lado derecho/izquierdo) y pantalla de ajustes `OverrideScreen`
 - ✅ Validado con las teclas físicas en el Redmi Note 8 Pro
 - ✅ El interruptor de la pantalla Volume desactiva también el override
+- ✅ Volumen atrapado en un paso del sistema cuando la ROM rechaza el cambio en segundo plano (simulado en el Redmi Note 8 Pro; el cambio de volumen en segundo plano, comprobado en el RMX3370)
 - ⬜ Validar en el RMX3370 y con el teléfono bloqueado / pantalla apagada
 - ✅ Popup interactivo (botón de silencio y arrastre) y sincronizado con el dial
 - ✅ Botón "..." del popup con Ring y Alarm, como en `screenshoots/feature-override.png`

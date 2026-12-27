@@ -55,6 +55,24 @@ class AudioMathTest {
         assertEquals(-1.5f, t.trimDb, 0.01f)
     }
 
+    /** Device stuck at one system step: every quieter percent is still reachable, louder ones stop at the step. */
+    @Test fun refusedStepReachesQuieterPercentsAndNeverJumps() {
+        val stuck = 8
+        val max = VolumeMapper.percentFor(stuck, 0f, table)
+        for (p in 0..100) {
+            val trim = VolumeMapper.trimFor(p, stuck, table)
+            assertTrue(trim <= 0f)
+            assertEquals(minOf(p, max), VolumeMapper.percentFor(stuck, trim, table))
+        }
+    }
+
+    @Test fun trimForTheRightStepMatchesTarget() {
+        for (p in 1..100) {
+            val t = VolumeMapper.targetFor(p, table)
+            assertEquals(t.trimDb, VolumeMapper.trimFor(p, t.index, table), 0.001f)
+        }
+    }
+
     @Test fun everyPercentRoundTripsAndIsMonotonic() {
         var last = -1
         for (p in 0..100) {

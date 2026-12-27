@@ -29,6 +29,8 @@ data class StreamVolume(
     val percent: Int = 0,
     val trimDb: Float = 0f,
     val fine: Boolean = false,
+    /** Set by [VolumeController.step]: the device refused the system step this change needs. */
+    val refused: Boolean = false,
 ) {
     val available: Boolean get() = max > min
     val steps: Int get() = max - min
@@ -47,6 +49,10 @@ class VolumeController(context: Context, private val fx: AudioFxEngine) {
     private var lastSetLevel: Int? = null
     private var lastSetAt = 0L
 
+    /** A step the system was asked to make for us (see [handOver]) and has not been seen yet. */
+    private data class Handover(val level: Int, val percent: Int, val at: Long)
+    private var handover: Handover? = null
+
     /** Fine (1%) control needs the global audio effect, and only applies to media: the trim affects the whole mix. */
     fun isFine(stream: AudioStreamType) = stream == AudioStreamType.Media && fx.isTrimAvailable
 
@@ -61,13 +67,19 @@ class VolumeController(context: Context, private val fx: AudioFxEngine) {
 
         if (!isFine(stream)) {
             // The trim belongs to Media only: reading Ring or Alarm (the popup does) must not clear it.
-            if (stream == AudioStreamType.Media) trimDb = 0f
+            if (stream == AudioStreamType.Media) {
+                trimDb = 0f
+                handover = null
+            }
             return base.copy(percent = (((level - min) * 100f) / (max - min)).roundToInt().coerceIn(0, 100))
         }
         detectExternalChange(level)
         val table = stepTable(stream, min, max)
+        val percent = handover?.percent ?: VolumeMapper.percentFor(level - min, trimDb, table)
         return base.copy(
-            percent = VolumeMapper.percentFor(level - min, trimDb, table),
+            // Silenced by attenuation alone when the device refuses to go down to step 0.
+            muted = muted || percent == 0,
+            percent = percent,
             trimDb = trimDb,
             fine = true,
         )
@@ -81,10 +93,16 @@ class VolumeController(context: Context, private val fx: AudioFxEngine) {
         if (!current.fine) {
             return setLevel(stream, current.min + (p * current.steps / 100f).roundToInt())
         }
-        val target = VolumeMapper.targetFor(p, stepTable(stream, current.min, current.max))
+        handover = null
+        val table = stepTable(stream, current.min, current.max)
+        val target = VolumeMapper.targetFor(p, table)
         trimDb = target.trimDb
         fx.setTrimDb(trimDb)
-        return setLevel(stream, current.min + target.index)
+        return setLevel(stream, current.min + target.index) { actual ->
+            // The trim was meant for another step: recompute it, or the volume jumps the wrong way.
+            trimDb = VolumeMapper.trimFor(p, actual - current.min, table)
+            fx.setTrimDb(trimDb)
+        }
     }
 
     /** One step = 1% for media, one system step otherwise. */
@@ -92,6 +110,21 @@ class VolumeController(context: Context, private val fx: AudioFxEngine) {
         val current = read(stream)
         if (current.fine) return setPercent(stream, current.percent + delta)
         return setLevel(stream, (current.level + delta).coerceIn(current.min, current.max))
+    }
+
+    /**
+     * Some ROMs silently ignore volume changes from apps that are not on screen, but still obey the volume keys.
+     * Call this right before letting the system handle a key up: it prepares the trim for the next system step, so
+     * that the result is [percent] (or as close as one step allows) instead of the full step.
+     */
+    fun handOver(stream: AudioStreamType, percent: Int) {
+        val current = read(stream)
+        if (!current.fine || current.level >= current.max) return
+        val table = stepTable(stream, current.min, current.max)
+        val next = current.level + 1
+        trimDb = VolumeMapper.trimFor(percent, next - current.min, table)
+        fx.setTrimDb(trimDb)
+        handover = Handover(next, VolumeMapper.percentFor(next - current.min, trimDb, table), SystemClock.uptimeMillis())
     }
 
     fun toggleMute(stream: AudioStreamType): StreamVolume {
@@ -106,7 +139,8 @@ class VolumeController(context: Context, private val fx: AudioFxEngine) {
         return setPercent(stream, 0)
     }
 
-    private fun setLevel(stream: AudioStreamType, level: Int): StreamVolume {
+    /** [onRefused] runs with the real level when the system did not apply [level]. */
+    private fun setLevel(stream: AudioStreamType, level: Int, onRefused: (Int) -> Unit = {}): StreamVolume {
         if (stream == AudioStreamType.Media) {
             lastSetLevel = level
             lastSetAt = SystemClock.uptimeMillis()
@@ -116,13 +150,49 @@ class VolumeController(context: Context, private val fx: AudioFxEngine) {
         } catch (_: SecurityException) {
             // Some ROMs refuse volume changes (e.g. Do Not Disturb policy); the state is re-read below.
         }
+        // Other ROMs ignore the call without any error, so the result is always checked.
+        var actual = audioManager.getStreamVolume(stream.androidStream)
+        if (actual != level) actual = adjustTo(stream, actual, level)
+        if (actual != level) onRefused(actual)
         // Notify only now: trim and system step are both applied, so a listener never reads a half-updated state.
         local.tryEmit(Unit)
-        return read(stream)
+        val result = read(stream)
+        // With fine control, a step that is too loud is not a problem: the trim covers the difference.
+        return result.copy(refused = if (result.fine) actual < level else actual != level)
+    }
+
+    /** realmeUI blocks setStreamVolume for apps that are not on screen, but not single steps. Returns the level reached. */
+    private fun adjustTo(stream: AudioStreamType, from: Int, level: Int): Int {
+        val direction = if (level > from) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+        var current = from
+        while (current != level) {
+            try {
+                audioManager.adjustStreamVolume(stream.androidStream, direction, 0)
+            } catch (_: SecurityException) {
+                break
+            }
+            val next = audioManager.getStreamVolume(stream.androidStream)
+            // Stop when refused, and never go past the target.
+            if (next == current || (next > level) != (current > level)) return next
+            current = next
+        }
+        return current
     }
 
     /** Hardware keys or other apps moved the system step: the old trim no longer applies. */
     private fun detectExternalChange(level: Int) {
+        handover?.let {
+            val landed = level == it.level
+            if (!landed && level < it.level && SystemClock.uptimeMillis() - it.at <= SettleMs) return
+            handover = null
+            if (!landed) {
+                // The system did something else with the key: go back to a plain system step.
+                trimDb = 0f
+                fx.setTrimDb(0f)
+            }
+            lastSetLevel = level
+            return
+        }
         val expected = lastSetLevel
         val settled = SystemClock.uptimeMillis() - lastSetAt > SettleMs
         if (settled && expected != level && trimDb != 0f) {

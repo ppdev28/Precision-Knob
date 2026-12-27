@@ -26,6 +26,17 @@ object VolumeMapper {
         return Target(index, (target - stepDb[index]).coerceAtMost(0f))
     }
 
+    /**
+     * Attenuation that gets [percent] out of a system step we do not choose: used when the device refuses
+     * to move it. A quieter target is always reachable; a louder one is not and stays at the step itself (0 dB).
+     */
+    fun trimFor(percent: Int, index: Int, stepDb: List<Float>): Float {
+        if (index <= 0 || stepDb.size < 2) return 0f
+        if (percent <= 0) return SilenceTrimDb
+        val target = targetFor(percent, stepDb)
+        return (stepDb[target.index] + target.trimDb - stepDb[index.coerceAtMost(stepDb.size - 1)]).coerceAtMost(0f)
+    }
+
     fun percentFor(index: Int, trimDb: Float, stepDb: List<Float>): Int {
         val steps = stepDb.size - 1
         if (steps <= 0) return 0
@@ -60,6 +71,7 @@ object VolumeMapper {
     fun isUsable(table: List<Float>): Boolean = table.size >= 2 && table.last() - table.first() > 1f
 
     private const val Epsilon = 1e-3f
+    private const val SilenceTrimDb = -80f
     private const val MuteGapDb = 12f
     private const val MuteFloorDb = 0f
 }

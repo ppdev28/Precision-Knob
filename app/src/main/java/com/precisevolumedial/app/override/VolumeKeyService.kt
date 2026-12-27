@@ -29,6 +29,9 @@ class VolumeKeyService : AccessibilityService() {
     @Volatile private var settings = AppSettings()
     private var popup: VolumePopup? = null
 
+    /** Held key with at least one press (or repeat) left to the system: its release must go there too. */
+    private var systemKey: Int? = null
+
     override fun onServiceConnected() {
         val container = (application as PreciseVolumeDialApplication).container
         popup = VolumePopup(this, container.volume)
@@ -46,6 +49,10 @@ class VolumeKeyService : AccessibilityService() {
             KeyEvent.KEYCODE_VOLUME_DOWN -> false
             else -> return false
         }
+        if (event.action == KeyEvent.ACTION_UP && systemKey == event.keyCode) {
+            systemKey = null
+            return false
+        }
         val audio = getSystemService(AudioManager::class.java)
         if (!shouldOverride(settings, deviceState(), inCall = audio.mode != AudioManager.MODE_NORMAL)) return false
 
@@ -55,8 +62,13 @@ class VolumeKeyService : AccessibilityService() {
             val stream = AudioStreamType.Media
             // Native steps have no sub-step resolution: one key press is one system step.
             val step = if (controller.isFine(stream)) settings.overrideStep else 1
+            val target = (controller.read(stream).percent + step).coerceAtMost(100)
             val volume = controller.step(stream, if (up) step else -step)
+            // The ROM ignored us: the system still obeys this very key, so let it make the step.
+            if (volume.refused) systemKey = event.keyCode
+            if (volume.refused && volume.fine) controller.handOver(stream, target)
             if (getSystemService(PowerManager::class.java).isInteractive) popup?.show(stream)
+            return !volume.refused
         }
         return true
     }

@@ -31,6 +31,7 @@ Los botones físicos de volumen mueven el volumen multimedia con la resolución 
 - Sin procesamiento de audio (o si el dispositivo no admite el efecto), cada pulsación es un paso nativo del sistema.
 - El popup es interactivo: toca el botón de arriba para silenciar/restaurar y arrastra la pista para fijar el volumen; el dial de la app se actualiza al mismo tiempo.
 - El botón **"…"** de abajo despliega los tres volúmenes (**Media, Ring y Alarm**) para ajustar el timbre y la alarma sin desactivar la app. Ring y Alarm usan los pasos nativos del sistema (la atenuación fina solo existe en Media); las teclas siguen moviendo Media. Con el modo No molestar activo, algunos móviles no dejan cambiar Ring: queda como estaba.
+- Hay ROM que ignoran los cambios de volumen de una app que no está en pantalla. La app prueba entonces una segunda vía paso a paso, que en realmeUI funciona sin que se note. Si también se rechaza, al bajar se usa solo la atenuación fina, y al subir por encima del paso actual la app cede esa pulsación al sistema: el volumen queda en el porcentaje correcto, pero en esa pulsación puede verse también el panel de volumen del sistema.
 - Con la pantalla apagada se cambia el volumen sin popup. Que el sistema entregue las teclas al servicio con la pantalla apagada o bloqueada depende del fabricante.
 
 ## Settings
