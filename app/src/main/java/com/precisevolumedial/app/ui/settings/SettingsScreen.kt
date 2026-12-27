@@ -19,6 +19,8 @@ import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsRemote
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -54,6 +56,7 @@ import com.precisevolumedial.app.data.ThemeMode
 import com.precisevolumedial.app.ui.AppViewModelProvider
 import com.precisevolumedial.app.ui.theme.Spacing
 import com.precisevolumedial.app.ui.theme.appSwitchColors
+import com.precisevolumedial.app.update.UpdateState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +65,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     var showThemeDialog by remember { mutableStateOf(false) }
     var showStepDialog by remember { mutableStateOf(false) }
 
@@ -122,6 +126,19 @@ fun SettingsScreen(
             HorizontalDivider(Modifier.padding(vertical = Spacing.s))
             SectionHeader(R.string.settings_section_about)
             InfoRow(Icons.Filled.Info, stringResource(R.string.settings_version), BuildConfig.VERSION_NAME)
+            ClickRow(
+                title = stringResource(R.string.update_check),
+                summary = updateState.summary(),
+                icon = Icons.Filled.SystemUpdate,
+                onClick = { viewModel.onUpdateRowClick() },
+            )
+            SwitchRow(
+                stringResource(R.string.update_auto),
+                stringResource(R.string.update_auto_summary),
+                settings.autoUpdateCheck,
+                Icons.Filled.Update,
+                onChange = viewModel::setAutoUpdateCheck,
+            )
             InfoRow(Icons.Filled.PrivacyTip, stringResource(R.string.settings_privacy), stringResource(R.string.settings_privacy_summary))
             InfoRow(Icons.Filled.Security, stringResource(R.string.settings_permissions), stringResource(R.string.settings_permissions_summary))
         }
@@ -147,6 +164,17 @@ fun SettingsScreen(
             onDismiss = { showThemeDialog = false },
         )
     }
+}
+
+@Composable
+private fun UpdateState.summary(): String = when (this) {
+    UpdateState.Idle -> stringResource(R.string.update_idle)
+    UpdateState.Checking -> stringResource(R.string.update_checking)
+    UpdateState.UpToDate -> stringResource(R.string.update_up_to_date)
+    UpdateState.CheckFailed -> stringResource(R.string.update_check_failed)
+    is UpdateState.Available -> stringResource(R.string.update_title, release.version)
+    is UpdateState.Downloading -> stringResource(R.string.update_downloading, percent)
+    is UpdateState.Installing -> stringResource(R.string.update_installing)
 }
 
 private fun ThemeMode.label(): Int = when (this) {

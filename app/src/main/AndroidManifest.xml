@@ -3,13 +3,16 @@
 
     <!-- Global audio effect (EQ + fine volume trim). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- Download headphone profiles from the public AutoEq repository. Nothing else uses the network. -->
+    <!-- Download headphone profiles from the public AutoEq repository and look for app updates on GitHub. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Detent clicks on the dial. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- In-app updates: the system installer still asks the user to confirm each one. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".PreciseVolumeDialApplication"
@@ -37,6 +40,8 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the global audio effect (equalizer and fine volume) alive while the app is in the background" />
         </service>
+
+        <receiver android:name=".update.UpdateReceiver" android:exported="false" />
 
         <!-- Volume button override: reads the volume keys in every app (no screen content is read). -->
         <service

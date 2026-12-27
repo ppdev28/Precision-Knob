@@ -57,6 +57,7 @@ Objetivos: **(1)** volumen de 1% en 1% sobre los pasos nativos y **(2)** perfile
 - ⬜ Aceleración al mantener pulsada la tecla; ocultar el popup en pantalla completa/juegos si molesta
 
 ## Fase 4 – Experiencia y publicación
+- ✅ Actualizaciones dentro de la app desde GitHub Releases
 - ⬜ Quick Settings tile y widget con volumen fino
 - ⬜ Material You opcional, accesibilidad, tablets
 - ⬜ Firma de release, CI, localización ES/EN, política de privacidad

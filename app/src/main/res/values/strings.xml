@@ -38,7 +38,7 @@
     <string name="settings_section_about">App information</string>
     <string name="settings_version">Version</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_privacy_summary">Precise Knob collects no data. The network is used only to download headphone profiles from the public AutoEq repository.</string>
+    <string name="settings_privacy_summary">Precise Knob collects no data. The network is used only to download headphone profiles from the public AutoEq repository and to look for app updates on GitHub.</string>
     <string name="settings_permissions">Permissions and audio limitations</string>
     <string name="settings_permissions_summary">Fine volume and the equalizer use a global audio effect that not every device supports.</string>
     <string name="dialog_cancel">Cancel</string>
@@ -125,4 +125,22 @@
     <string name="anti_eq_legend_device">External device effect</string>
     <string name="anti_eq_legend_correction">Correction applied</string>
     <string name="anti_eq_note">Set the sliders to what the other device is doing. It works on its own: it does not depend on the headphone correction above.</string>
+
+    <string name="update_check">Check for updates</string>
+    <string name="update_idle">Tap to look for a new version</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_check_failed">Could not check. Tap to try again.</string>
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_summary">Once a day, when you open the app</string>
+    <string name="update_title">Version %1$s available</string>
+    <string name="update_install">Update</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_later">Later</string>
+    <string name="update_hide">Hide</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_installing">Confirm the installation in the system dialog.</string>
+    <string name="update_error_download">The download failed. Check your connection.</string>
+    <string name="update_error_signature">This copy is signed with a different key, so it cannot be updated. Uninstall it and install the APK from GitHub.</string>
+    <string name="update_error_install">The system could not install the update.</string>
 </resources>

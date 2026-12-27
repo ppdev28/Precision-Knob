@@ -10,6 +10,7 @@ import com.precisevolumedial.app.audio.eq.EqController
 import com.precisevolumedial.app.data.AutoEqClient
 import com.precisevolumedial.app.data.ProfileRepository
 import com.precisevolumedial.app.data.SettingsRepository
+import com.precisevolumedial.app.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,7 @@ class AppContainer(private val application: Application) {
     val volume = VolumeController(application, fx)
     val profiles = ProfileRepository(application)
     val eq = EqController(settings, profiles, AutoEqClient(application), fx, scope)
+    val updates = UpdateManager(application, settings, scope)
 
     fun start() {
         eq.start()

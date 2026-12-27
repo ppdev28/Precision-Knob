@@ -34,7 +34,9 @@ import com.precisevolumedial.app.ui.settings.SettingsScreen
 import com.precisevolumedial.app.ui.settings.SettingsViewModel
 import com.precisevolumedial.app.ui.theme.PreciseVolumeDialTheme
 import com.precisevolumedial.app.ui.theme.Spacing
+import com.precisevolumedial.app.ui.update.UpdateDialog
 import com.precisevolumedial.app.ui.volume.VolumeScreen
+import com.precisevolumedial.app.update.UpdateManager
 
 private enum class Destination(val route: String, val label: Int, val icon: ImageVector?) {
     Volume("volume", R.string.nav_volume, Icons.AutoMirrored.Filled.VolumeUp),
@@ -45,12 +47,13 @@ private enum class Destination(val route: String, val label: Int, val icon: Imag
 }
 
 @Composable
-fun PreciseVolumeDialApp() {
+fun PreciseVolumeDialApp(updates: UpdateManager) {
     // Activity-scoped so theme and dial preferences stay in sync across destinations.
     val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val settings by settingsVm.settings.collectAsStateWithLifecycle()
 
     PreciseVolumeDialTheme(themeMode = settings.themeMode) {
+        UpdateDialog(updates)
         val navController = rememberNavController()
         val backStack by navController.currentBackStackEntryAsState()
         val currentDestination = backStack?.destination

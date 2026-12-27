@@ -39,6 +39,8 @@ Abrir la carpeta raíz, esperar el sync y ejecutar el módulo `app`.
 3. `./gradlew :app:testDebugUnitTest :app:assembleRelease` → `app/build/outputs/apk/release/app-release.apk` (R8 y recorte de recursos activos). Comprobar la firma con `apksigner verify --print-certs`.
 4. Renombrar a `PreciseKnob-<versión>.apk`, crear el tag `v<versión>` y subir la APK a una GitHub Release usando `docs/releases/v<versión>.md` como notas.
 
+La app busca actualizaciones en la release marcada como *Latest*: el tag debe ser `v<versión>` numérico, coincidir con `versionName`, y la release debe llevar una sola APK, firmada con la misma clave y con `versionCode` mayor. Al publicar, los usuarios la reciben sin más pasos.
+
 Una APK de release no se puede instalar sobre una de debug (firma distinta): desinstalar primero.
 
 ## Tests

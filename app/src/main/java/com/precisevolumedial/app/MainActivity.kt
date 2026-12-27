@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        setContent { PreciseVolumeDialApp() }
+        val updates = (application as PreciseVolumeDialApplication).container.updates
+        if (savedInstanceState == null) updates.autoCheck()
+        setContent { PreciseVolumeDialApp(updates) }
     }
 }

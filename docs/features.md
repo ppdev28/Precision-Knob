@@ -39,4 +39,5 @@ Mismo estilo que `OverrideScreen`: filas con icono a la izquierda sobre el fondo
 - Controles: acceso a Volume Button Override.
 - Audio: procesamiento de audio (interruptor general), mostrar porcentaje, háptica.
 - Apariencia: oscuro, claro, seguir sistema.
-- Info: versión, privacidad (sin datos; red solo para descargar perfiles), permisos y límites.
+- Actualizaciones: **Check for updates** busca en GitHub Releases; **Check automatically** (activado por defecto) lo hace como mucho una vez al día al abrir la app. Si hay versión nueva, un diálogo muestra las notas, descarga la APK con progreso y abre el instalador del sistema, que siempre pide confirmación.
+- Info: versión, privacidad (sin datos; red solo para descargar perfiles y buscar actualizaciones), permisos y límites.

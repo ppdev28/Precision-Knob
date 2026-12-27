@@ -5,10 +5,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.precisevolumedial.app.audio.eq.ExternalEq
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { Dark, Light, System }
@@ -42,6 +44,8 @@ data class AppSettings(
     /** Gains (dB) and centre frequencies of the external device's anti-EQ bands. */
     val externalEqGains: List<Int> = ExternalEq.Flat,
     val externalEqFrequencies: List<Float> = ExternalEq.BandsHz,
+    /** Look for a new version when the app opens (once a day at most). */
+    val autoUpdateCheck: Boolean = true,
 )
 
 /** Allowed dial detent sizes (all divide 100). */
@@ -71,6 +75,8 @@ class SettingsRepository(private val context: Context) {
         val externalEqEnabled = booleanPreferencesKey("external_eq_enabled")
         val externalEqGains = stringPreferencesKey("external_eq_gains")
         val externalEqFrequencies = stringPreferencesKey("external_eq_frequencies")
+        val autoUpdateCheck = booleanPreferencesKey("auto_update_check")
+        val lastUpdateCheck = longPreferencesKey("last_update_check")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -94,6 +100,7 @@ class SettingsRepository(private val context: Context) {
             externalEqEnabled = prefs[Keys.externalEqEnabled] ?: defaults.externalEqEnabled,
             externalEqGains = ExternalEq.parse(prefs[Keys.externalEqGains], frequencies.size),
             externalEqFrequencies = frequencies,
+            autoUpdateCheck = prefs[Keys.autoUpdateCheck] ?: defaults.autoUpdateCheck,
         )
     }
 
@@ -115,6 +122,10 @@ class SettingsRepository(private val context: Context) {
         it[Keys.externalEqGains] = ExternalEq.serialize(gains)
         it[Keys.externalEqFrequencies] = ExternalEq.serializeFrequencies(frequencies)
     }
+    suspend fun setAutoUpdateCheck(value: Boolean) = edit { it[Keys.autoUpdateCheck] = value }
+    /** Epoch millis of the last successful check, 0 if never. */
+    suspend fun lastUpdateCheck(): Long = context.dataStore.data.first()[Keys.lastUpdateCheck] ?: 0L
+    suspend fun setLastUpdateCheck(value: Long) = edit { it[Keys.lastUpdateCheck] = value }
     suspend fun setEqEnabled(value: Boolean) = edit { it[Keys.eqEnabled] = value }
     suspend fun setSelectedProfile(id: String?) = edit { if (id == null) it.remove(Keys.selectedProfile) else it[Keys.selectedProfile] = id }
 

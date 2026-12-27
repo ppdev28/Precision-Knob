@@ -30,7 +30,7 @@ data class AutoEqEntry(
     }
 }
 
-/** Downloads the AutoEq index and individual ParametricEQ files. Network is only used from here. */
+/** Downloads the AutoEq index and individual ParametricEQ files. */
 class AutoEqClient(context: Context) {
     private val cache = File(context.filesDir, "autoeq_index.md")
 

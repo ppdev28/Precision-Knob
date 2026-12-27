@@ -41,6 +41,9 @@ Android gives you about 15 volume steps. **Precise Knob** gives you 100: a hand-
 ### 🔘 Volume Button Override *(beta)*
 Make the **physical volume keys** move the volume in fine steps in any app, with a custom popup (three styles, left or right side). Configurable for unlocked, locked and screen-off states. Uses an accessibility service that only filters key events; it does not read screen content.
 
+### 🔄 In-app updates
+Checks GitHub Releases once a day when you open the app (can be turned off) or on demand from *Settings*, then downloads, verifies and installs the new version keeping your settings. Android asks you to confirm each install.
+
 ### 🎨 Design
 Steel blue Material 3 theme, dark by default with light and system modes.
 
@@ -49,6 +52,8 @@ Steel blue Material 3 theme, dark by default with light and system modes.
 1. Download `PreciseKnob-1.1.0.apk` from the [latest release](../../releases/latest).
 2. Open it on your phone and allow installing from your browser or file manager if asked.
 3. On first launch, allow notifications (needed for the background audio service).
+
+Later versions can be installed from the app itself (*Settings → Check for updates*). Versions up to 1.1.0 do not have this option and must be updated by hand once.
 
 Requires **Android 9 (API 28) or newer**.
 

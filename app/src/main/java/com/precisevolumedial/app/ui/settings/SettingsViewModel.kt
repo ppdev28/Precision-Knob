@@ -7,6 +7,7 @@ import com.precisevolumedial.app.data.AppSettings
 import com.precisevolumedial.app.data.PopupSide
 import com.precisevolumedial.app.data.PopupStyle
 import com.precisevolumedial.app.data.ThemeMode
+import com.precisevolumedial.app.update.UpdateState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -17,6 +18,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     val settings: StateFlow<AppSettings> =
         repo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+
+    val updateState = container.updates.state
+    fun onUpdateRowClick() = when (updateState.value) {
+        is UpdateState.Available, is UpdateState.Downloading, is UpdateState.Installing -> container.updates.showDialog()
+        else -> container.updates.check()
+    }
+    fun setAutoUpdateCheck(v: Boolean) = viewModelScope.launch { repo.setAutoUpdateCheck(v) }
 
     fun setShowPercent(v: Boolean) = viewModelScope.launch { repo.setShowPercent(v) }
     fun setHaptics(v: Boolean) = viewModelScope.launch { repo.setHaptics(v) }
