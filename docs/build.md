@@ -41,6 +41,8 @@ Abrir la carpeta raíz, esperar el sync y ejecutar el módulo `app`.
 
 La app busca actualizaciones en la release marcada como *Latest*: el tag debe ser `v<versión>` numérico, coincidir con `versionName`, y la release debe llevar una sola APK, firmada con la misma clave y con `versionCode` mayor. Al publicar, los usuarios la reciben sin más pasos.
 
+Desde la 1.2.0 se usa una clave nueva; las versiones 1.0.0 y 1.1.0 llevan otra y hay que desinstalarlas antes.
+
 Una APK de release no se puede instalar sobre una de debug (firma distinta): desinstalar primero.
 
 ## Tests
