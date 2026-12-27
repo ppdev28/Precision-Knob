@@ -5,7 +5,8 @@ App Android nativa: Kotlin, Jetpack Compose, Material 3. Paquete `com.precisevol
 ## Capas
 
 ```
-ui (Compose + ViewModel)  ->  audio / data  ->  APIs de Android
+ui (Compose + ViewModel)  ->  audio / data / update  ->  APIs de Android
+override (servicio de accesibilidad)  ->  audio / data
 ```
 
 - **`audio/`**
@@ -22,11 +23,11 @@ ui (Compose + ViewModel)  ->  audio / data  ->  APIs de Android
 - **`override/`** (volume button override)
   - `VolumeKeyService`: `AccessibilityService` con `canRequestFilterKeyEvents`. `onKeyEvent` captura `KEYCODE_VOLUME_UP/DOWN`; si `shouldOverride(...)` lo permite, consume la tecla (devuelve `true`, así el sistema no muestra su popup) y llama a `VolumeController.step` con el paso configurado. Lee los ajustes desde `SettingsRepository`.
   - `OverrideRules`: función pura `shouldOverride(settings, DeviceState, inCall)` (con test unitario; devuelve `false` si `processingEnabled` está apagado). `DeviceState` = desbloqueado / bloqueado (`KeyguardManager`) / pantalla apagada (`PowerManager.isInteractive`).
-  - `VolumePopup`: ventana `TYPE_ACCESSIBILITY_OVERLAY` (sin permiso extra, `NOT_TOUCHABLE`) con una vista propia dibujada en `Canvas`; se oculta a los 1,8 s. Es táctil: el botón del altavoz silencia/restaura (`toggleMute`) y la pista se arrastra (`setPercent`).
+  - `VolumePopup`: ventana `TYPE_ACCESSIBILITY_OVERLAY` (sin permiso extra, `FLAG_NOT_FOCUSABLE`) con una vista propia dibujada en `Canvas`; se oculta a los 2,2 s sin uso. Es táctil: el botón del altavoz silencia/restaura (`toggleMute`), la pista se arrastra (`setPercent`) y "…" despliega Media, Ring y Alarm.
   - Sincronía con el dial: `VolumeController.changes()` mezcla el `ContentObserver` del sistema con una señal propia que se emite al final de cada `setLevel` (con la atenuación y el paso ya aplicados; emitir antes hacía que el dial leyera un estado a medias y se desviara un paso del sistema, ~6 %), porque la atenuación fina no cambia ningún ajuste del sistema y el dial no se enteraba.
-  - `ExternalEq` (en `audio/eq/`): anti-EQ. Convierte las ganancias del equipo externo (1–10 bandas, frecuencias configurables entre 20 y 20000 Hz) en filtros `Peak` de signo contrario (Q 0,7) y un preamp negativo si el equipo recorta (la inversa sube y habría clipping). `EqState` los mantiene separados del perfil: `filters`/`preampDb` son solo los del perfil (la curva de la pantalla) y `fxEnabled`/`fxFilters`/`fxPreampDb` combinan cada corrección solo mientras su interruptor está activo; `EqController` entrega esos últimos a `AudioFxEngine`, que no cambia. `externalFrequencies` y `externalGains` viajan juntos y se guardan en una única edición de DataStore. La ausencia de frecuencias guardadas conserva las cinco bandas originales y sus ganancias. Los presets y los cambios de número de bandas interpolan las ganancias en escala logarítmica. La gráfica usa las mismas frecuencias que los filtros.
-- **`data/`**: `SettingsRepository` (DataStore), `ProfileRepository` (perfiles guardados en JSON) y `AutoEqClient` (única parte que usa red).
-- **`ui/`**: una pantalla + ViewModel por destino (`volume`, `equalizer`, `settings`), componentes reutilizables en `components/`, tema en `theme/`.
+- **Anti-EQ** (`ExternalEq`, en `audio/eq/`): convierte las ganancias del equipo externo (1–10 bandas, frecuencias configurables entre 20 y 20000 Hz) en filtros `Peak` de signo contrario (Q 0,7) y un preamp negativo si el equipo recorta (la inversa sube y habría clipping). `EqState` los mantiene separados del perfil: `filters`/`preampDb` son solo los del perfil (la curva de la pantalla) y `fxEnabled`/`fxFilters`/`fxPreampDb` combinan cada corrección solo mientras su interruptor está activo; `EqController` entrega esos últimos a `AudioFxEngine`, que no cambia. `externalFrequencies` y `externalGains` viajan juntos y se guardan en una única edición de DataStore. La ausencia de frecuencias guardadas conserva las cinco bandas originales y sus ganancias. Los presets y los cambios de número de bandas interpolan las ganancias en escala logarítmica. La gráfica usa las mismas frecuencias que los filtros.
+- **`data/`**: `SettingsRepository` (DataStore), `ProfileRepository` (perfiles guardados en JSON) y `AutoEqClient` (índice y perfiles de AutoEq). La red solo se usa aquí y en `UpdateClient`.
+- **`ui/`**: una pantalla + ViewModel por destino (`volume`, `equalizer`, `settings`), el diálogo de actualización en `update/`, componentes reutilizables en `components/`, tema en `theme/`.
 - **Inyección**: `AppContainer` manual (en `PreciseVolumeDialApplication`) y `AppViewModelProvider` como factory. Migrar a Hilt/Koin si crece.
 
 ## Flujo del volumen
@@ -42,7 +43,7 @@ En streams nativos el porcentaje mostrado es el del paso real del sistema, no el
 Android solo ofrece ~15 pasos de varios dB. Para 1% de resolución en Media:
 1. `getStreamVolumeDb` da los dB reales de cada paso para el dispositivo de salida activo (altavoz, cable, Bluetooth, USB).
 2. Para un porcentaje se interpola el dB objetivo entre pasos, se elige el paso del sistema más bajo que sea igual o más alto y se compensa la diferencia con ganancia negativa (`trimDb`) en el `LoudnessEnhancer`.
-3. Si el volumen cambia por teclas físicas u otra app, la atenuación se descarta y el porcentaje se recalcula desde el paso real.
+3. Si el volumen lo cambian el sistema u otra app, la atenuación se descarta y el porcentaje se recalcula desde el paso real.
 
 Limitación: la atenuación afecta a toda la mezcla (también a tono y alarma), por eso solo se usa con el stream Media.
 
@@ -51,10 +52,10 @@ Los perfiles AutoEq son cadenas de ~10 filtros paramétricos, pero el `Equalizer
 
 ## Decisiones y límites
 
-- **Volumen discreto**: Android expone pasos (p. ej. 15 en media). El dial muestra el porcentaje redondeado y "System step X of N".
+- **Volumen discreto**: Android expone pasos (15 en media en el Redmi Note 8 Pro, 16 en el RMX3370). El dial muestra el porcentaje redondeado y "System step X of N".
 - **Efectos globales**: los efectos sobre la sesión 0 están deprecados y no todos los fabricantes/ROM los respetan. La app lo detecta (`trimAvailable` / `eqAvailable`), avisa en la UI y vuelve a pasos nativos. Validado en un Realme RMX3370 (Android 13) con `ToneTestActivity` (solo debug): `LoudnessEnhancer` y `Equalizer` globales se oyen; `DynamicsProcessing` global falla.
 - **Estado de atenuación solo de Media**: `trimDb`, `lastSetLevel` y `lastSetAt` de `VolumeController` pertenecen a Media. Leer o cambiar Ring/Alarm (el popup lee los tres) no debe tocarlos; si lo hace, la atenuación fina se pierde y el dial salta un paso del sistema (~6 %).
-- **Override de teclas**: un servicio de accesibilidad es la única vía sin root para ver las teclas de volumen en todas las apps. Vive en el mismo proceso que la app, por lo que comparte `AppContainer` (y mantiene el proceso vivo). `adb shell input keyevent` no pasa por el filtro de accesibilidad: hay que probarlo con las teclas físicas.
+- **Override de teclas**: un servicio de accesibilidad es la única vía sin root para ver las teclas de volumen en todas las apps. Vive en el mismo proceso que la app, por lo que comparte `AppContainer` (y mantiene el proceso vivo). `adb shell input keyevent` no pasa por el filtro de accesibilidad: hay que probarlo con las teclas físicas o con `uinput` (ver más abajo).
 - **Cambios de volumen rechazados**: `setStreamVolume` puede no hacer nada, sin error, si la app está en segundo plano. En realmeUI (RMX3370, Android 13) el bloqueo está en el propio `AudioManager` (log: `do not have setStreamVolume Permission`) y no afecta a `adjustStreamVolume`. `VolumeController` relee el paso tras cada escritura; si no es el pedido, lo intenta paso a paso con `adjustStreamVolume` (`adjustTo`), y si también se rechaza recalcula la atenuación para el paso real (`VolumeMapper.trimFor`). Si el paso real es insuficiente devuelve `refused`, y `VolumeKeyService` llama a `handOver` (prepara la atenuación para el paso siguiente) y no consume la tecla, para que el sistema suba ese paso. Se simula con `adb shell appops set com.precisevolumedial.app AUDIO_MEDIA_VOLUME ignore` (restaurar con `allow`). Arrastrar el popup no tiene tecla que ceder: con el cambio rechazado no puede superar el paso actual.
 - **Probar las teclas sin tocar el móvil**: un teclado virtual creado con `adb shell uinput` sí pasa por el filtro de accesibilidad.
 - **Tema**: oscuro por defecto; claro y "seguir sistema" configurables.

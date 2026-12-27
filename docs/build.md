@@ -47,11 +47,11 @@ Una APK de release no se puede instalar sobre una de debug (firma distinta): des
 
 ## Tests
 ```bash
-./gradlew :app:testDebugUnitTest   # parser AutoEq, biquads, mapeo de volumen fino
+./gradlew :app:testDebugUnitTest   # parser AutoEq, biquads, volumen fino, anti-EQ, reglas del override, versiones
 ```
 
 ## Prueba de tono (solo debug)
-Con el teléfono conectado por ADB, reproduce un tono y recorre ajustes de `LoudnessEnhancer` y `Equalizer` globales para comprobar de oído que el dispositivo los aplica:
+Con el teléfono de pruebas conectado por ADB, reproduce un tono y recorre ajustes de `LoudnessEnhancer` y `Equalizer` globales para comprobar de oído que el dispositivo los aplica:
 ```bash
 adb shell am start -n com.precisevolumedial.app/.debug.ToneTestActivity
 ```

@@ -5,7 +5,7 @@ Objetivo de la app: **control fino del volumen (de 1% en 1%)** y **ecualización
 ## Volume (pantalla principal)
 - Barra superior con el **interruptor de procesamiento de audio**. Navegación inferior con tres destinos: Volume, EQ Correction y Settings. La app solo controla el volumen **multimedia** (sin selector de streams).
 - **Dial rotatorio** (`RotaryDial`): arco de 270°, arrastre o toque, ticks, brillo.
-- **Pasos del dial** (Settings → Dial step: 1, 2, 5 o 10 %, por defecto 5 %): el knob "encaja" en múltiplos del paso, como un potenciómetro de pasos, con una marca por paso. Up/Down siguen moviendo 1 %.
+- **Pasos del dial** (Settings → Knob step: 1, 2, 5 o 10 %, por defecto 5 %): el knob "encaja" en múltiplos del paso, como un potenciómetro de pasos, con una marca por paso. Up/Down siguen moviendo 1 %.
 - **Háptica**: un clic por paso (más fuerte cada 10 % y en los extremos), directo al vibrador con `VibrationEffect` (permiso `VIBRATE`). Se desactiva en Settings → Haptic feedback, y tampoco suena con el procesamiento de audio apagado. Estados 0%, 1–99%, 100%, arrastre y deshabilitado.
 - **Control de 1% en Media**: ver [architecture.md](architecture.md#volumen-fino). El dial, Up y Down se mueven de 1 en 1%. El sublabel muestra el paso del sistema y la atenuación extra, p. ej. `System step 8 of 15 · -1.5 dB`.
 - Interruptor de la barra superior (también en Settings): apagado libera los efectos de audio, detiene el servicio en segundo plano y vuelve a pasos nativos sin EQ.
@@ -13,7 +13,7 @@ Objetivo de la app: **control fino del volumen (de 1% en 1%)** y **ecualización
 - Mute/Unmute recuerda el porcentaje anterior.
 
 ## EQ Correction (perfiles de auriculares)
-- Interruptor maestro On/Off.
+- El interruptor de la cabecera activa la corrección de auriculares. El Anti-EQ tiene el suyo propio.
 - **Buscar auriculares**: descarga el índice del repositorio público [AutoEq](https://github.com/jaakkopasanen/AutoEq) (~8.800 modelos), búsqueda por modelo o fuente, y descarga del `ParametricEQ.txt`.
 - **Importar archivo**: cualquier `ParametricEQ.txt` (formato AutoEq / EqualizerAPO) con el selector del sistema.
 - Perfiles guardados en el dispositivo; se selecciona o borra desde "My profiles". Se recuerda el perfil activo.
@@ -24,11 +24,11 @@ Objetivo de la app: **control fino del volumen (de 1% en 1%)** y **ecualización
 
 ## Volume Button Override (Settings → Controls) — beta
 Los botones físicos de volumen mueven el volumen multimedia con la resolución fina (1 % por defecto) **en cualquier app**, y se muestra un popup propio en lugar del del sistema.
-- Pantalla `OverrideScreen`: interruptor general, aviso si falta activar el servicio de accesibilidad (botón que abre los ajustes del sistema; en Android 13+ también un texto con los pasos de **Permitir ajustes restringidos**, necesario en apps instaladas desde un APK, y un botón que abre la ficha de la app), interruptores por situación (**dispositivo desbloqueado**, **bloqueado**, **pantalla apagada**), estilo del popup (Steel accent / Dark / Light) y *Tweaks*: paso por pulsación (1, 2 o 5 %) y lado del popup (derecha / izquierda).
-- Requiere activar **Precise Volume Dial** en Ajustes → Accesibilidad. El servicio solo pide filtrar teclas; no lee contenido de pantalla.
+- Pantalla `OverrideScreen`: interruptor general, aviso si falta activar el servicio de accesibilidad (botón que abre los ajustes del sistema; en Android 13+ también un texto con los pasos de **Permitir ajustes restringidos**, necesario en apps instaladas desde un APK, y un botón que abre la ficha de la app), interruptores por situación (**dispositivo desbloqueado**, **bloqueado**, **pantalla apagada**), paso por pulsación (1, 2 o 5 %) y lado del popup (derecha / izquierda). Los estilos Dark y Light del popup existen en el código, pero su selector está desactivado: se usa siempre Steel accent.
+- Requiere activar **Precise Knob** en Ajustes → Accesibilidad. El servicio solo pide filtrar teclas; no lee contenido de pantalla.
 - Durante llamadas o con el teléfono sonando (`AudioManager.mode != MODE_NORMAL`) no interviene: las teclas siguen controlando ese volumen.
 - El **interruptor de la pantalla Volume** (procesamiento de audio) también apaga el override: con él apagado las teclas vuelven al sistema, y `OverrideScreen` lo avisa. El ajuste propio del override se conserva.
-- Sin procesamiento de audio (o si el dispositivo no admite el efecto), cada pulsación es un paso nativo del sistema.
+- Si el dispositivo no admite el efecto de audio, cada pulsación es un paso nativo del sistema.
 - El popup es interactivo: toca el botón de arriba para silenciar/restaurar y arrastra la pista para fijar el volumen; el dial de la app se actualiza al mismo tiempo.
 - El botón **"…"** de abajo despliega los tres volúmenes (**Media, Ring y Alarm**) para ajustar el timbre y la alarma sin desactivar la app. Ring y Alarm usan los pasos nativos del sistema (la atenuación fina solo existe en Media); las teclas siguen moviendo Media. Con el modo No molestar activo, algunos móviles no dejan cambiar Ring: queda como estaba.
 - Hay ROM que ignoran los cambios de volumen de una app que no está en pantalla. La app prueba entonces una segunda vía paso a paso, que en realmeUI funciona sin que se note. Si también se rechaza, al bajar se usa solo la atenuación fina, y al subir por encima del paso actual la app cede esa pulsación al sistema: el volumen queda en el porcentaje correcto, pero en esa pulsación puede verse también el panel de volumen del sistema.
@@ -37,7 +37,7 @@ Los botones físicos de volumen mueven el volumen multimedia con la resolución 
 ## Settings
 Mismo estilo que `OverrideScreen`: filas con icono a la izquierda sobre el fondo de la app, cabeceras de sección en color primario y separadores (componentes `ClickRow` / `SwitchRow` compartidos).
 - Controles: acceso a Volume Button Override.
-- Audio: procesamiento de audio (interruptor general), mostrar porcentaje, háptica.
+- Audio: procesamiento de audio (interruptor general), mostrar porcentaje, paso del dial (Knob step), háptica.
 - Apariencia: oscuro, claro, seguir sistema.
 - Actualizaciones: **Check for updates** busca en GitHub Releases; **Check automatically** (activado por defecto) lo hace como mucho una vez al día al abrir la app. Si hay versión nueva, un diálogo muestra las notas, descarga la APK con progreso y abre el instalador del sistema, que siempre pide confirmación.
-- Info: versión, privacidad (sin datos; red solo para descargar perfiles y buscar actualizaciones), permisos y límites.
+- Info: versión, actualizaciones, privacidad (sin datos; red solo para descargar perfiles y buscar actualizaciones), permisos y límites.

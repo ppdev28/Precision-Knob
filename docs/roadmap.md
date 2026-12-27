@@ -1,6 +1,6 @@
 # Roadmap
 
-La app se llama **Precise Volume Dial** (antes SonicDial y FlatDial); paquete `com.precisevolumedial.app`.
+La app se llama **Precise Knob** (antes SonicDial, FlatDial y Precise Volume Dial); paquete `com.precisevolumedial.app`.
 
 Estado: ✅ hecho · 🚧 en curso · ⬜ pendiente
 
@@ -17,7 +17,7 @@ Objetivos: **(1)** volumen de 1% en 1% sobre los pasos nativos y **(2)** perfile
 - ✅ Atenuación con `LoudnessEnhancer` global + servicio en primer plano (`DynamicsProcessing` global descartado: lo rechaza el RMX3370)
 - ✅ Detección de cambios externos (teclas físicas) y fallback a pasos nativos
 - ✅ Validado en el teléfono real (RMX3370): prueba de tono y pasos de 1 % en la app
-- ⬜ Validar salida por cable y Bluetooth, y con la app en segundo plano / pantalla apagada
+- ⬜ Validar salida por cable y Bluetooth, y con la pantalla apagada
 - ⬜ Pantalla de estado/diagnóstico (qué efecto se creó y con qué error)
 - ⬜ Calibrar la curva: comprobar que los dB reportados coinciden con lo que se oye; considerar curva perceptual
 - ⬜ Alternativa si el efecto global no funciona en el dispositivo (p. ej. reproductor propio o sesiones por app)
@@ -41,26 +41,28 @@ Objetivos: **(1)** volumen de 1% en 1% sobre los pasos nativos y **(2)** perfile
 ## Fase 3 – Calidad
 - ✅ Dial por pasos configurable y háptica propia (antes usaba la háptica de Compose, que no vibraba en el teléfono del usuario)
 - ⬜ Tests de UI del dial y de la pantalla EQ; previews de Compose
-- ✅ Paleta salvia (se quitó la menta)
+- ✅ Paleta azul acero (antes salvia y menta)
 - ⬜ Fuente DM Sans y pulido visual frente a `screenshoots/screenshoot_UI.png`
 - ⬜ Manejo de errores de red y modo sin conexión más claro
 
 ## Fase 3b – Override de botones de volumen 🚧
 - ✅ Servicio de accesibilidad que captura las teclas, paso configurable, reglas desbloqueado / bloqueado / pantalla apagada
-- ✅ Popup propio (3 estilos, lado derecho/izquierdo) y pantalla de ajustes `OverrideScreen`
+- ✅ Popup propio (lado derecho/izquierdo) y pantalla de ajustes `OverrideScreen`
 - ✅ Validado con las teclas físicas en el Redmi Note 8 Pro
 - ✅ El interruptor de la pantalla Volume desactiva también el override
 - ✅ Volumen atrapado en un paso del sistema cuando la ROM rechaza el cambio en segundo plano (simulado en el Redmi Note 8 Pro; el cambio de volumen en segundo plano, comprobado en el RMX3370)
-- ⬜ Validar en el RMX3370 y con el teléfono bloqueado / pantalla apagada
+- ⬜ Reactivar el selector de estilo del popup (los 3 estilos están en el código)
+- ⬜ Validar con las teclas físicas en el RMX3370, y con el teléfono bloqueado / pantalla apagada
 - ✅ Popup interactivo (botón de silencio y arrastre) y sincronizado con el dial
-- ✅ Botón "..." del popup con Ring y Alarm, como en `screenshoots/feature-override.png`
+- ✅ Botón "..." del popup con Ring y Alarm
 - ⬜ Aceleración al mantener pulsada la tecla; ocultar el popup en pantalla completa/juegos si molesta
 
 ## Fase 4 – Experiencia y publicación
 - ✅ Actualizaciones dentro de la app desde GitHub Releases
 - ⬜ Quick Settings tile y widget con volumen fino
 - ⬜ Material You opcional, accesibilidad, tablets
-- ⬜ Firma de release, CI, localización ES/EN, política de privacidad
+- ✅ APK de release firmada y publicada en GitHub
+- ⬜ CI, localización ES/EN, política de privacidad
 
 ## Ideas futuras
 - Perfiles de volumen por contexto y programación horaria
